@@ -4,20 +4,20 @@ resource "aws_dms_endpoint" "dms_endpoints" {
   endpoint_id                     = each.value.endpoint_id
   endpoint_type                   = each.value.endpoint_type
   engine_name                     = each.value.engine_name
-  tags                            = each.value.tags
-  ssl_mode                        = each.value.ssl_mode
-  service_access_role             = each.value.service_access_role
-  server_name                     = each.value.server_name
-  secrets_manager_arn             = each.value.secrets_manager_arn
-  secrets_manager_access_role_arn = each.value.secrets_manager_access_role_arn
-  region                          = each.value.region
-  port                            = each.value.port
-  pause_replication_tasks         = each.value.pause_replication_tasks
-  password                        = each.value.password
-  kms_key_arn                     = each.value.kms_key_arn
-  extra_connection_attributes     = each.value.extra_connection_attributes
-  database_name                   = each.value.database_name
   certificate_arn                 = each.value.certificate_arn
+  database_name                   = each.value.database_name
+  extra_connection_attributes     = each.value.extra_connection_attributes
+  kms_key_arn                     = each.value.kms_key_arn
+  password                        = each.value.password
+  pause_replication_tasks         = each.value.pause_replication_tasks
+  port                            = each.value.port
+  region                          = each.value.region
+  secrets_manager_access_role_arn = each.value.secrets_manager_access_role_arn
+  secrets_manager_arn             = each.value.secrets_manager_arn
+  server_name                     = each.value.server_name
+  service_access_role             = each.value.service_access_role
+  ssl_mode                        = each.value.ssl_mode
+  tags                            = each.value.tags
   tags_all                        = each.value.tags_all
   username                        = each.value.username
 
@@ -190,6 +190,14 @@ resource "aws_dms_endpoint" "dms_endpoints" {
       encryption_mode                   = redshift_settings.value.encryption_mode
       server_side_encryption_kms_key_id = redshift_settings.value.server_side_encryption_kms_key_id
       service_access_role_arn           = redshift_settings.value.service_access_role_arn
+    }
+  }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
     }
   }
 }

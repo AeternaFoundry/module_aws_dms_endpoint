@@ -149,26 +149,29 @@ Optional:
         - encryption_mode (optional)
         - server_side_encryption_kms_key_id (optional)
         - service_access_role_arn (optional)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
 EOT
 
   type = map(object({
     endpoint_id                     = string
     endpoint_type                   = string
     engine_name                     = string
-    tags                            = optional(map(string))
-    ssl_mode                        = optional(string)
-    service_access_role             = optional(string)
-    server_name                     = optional(string)
-    secrets_manager_arn             = optional(string)
-    secrets_manager_access_role_arn = optional(string)
-    region                          = optional(string)
-    port                            = optional(number)
-    pause_replication_tasks         = optional(bool)
-    password                        = optional(string)
-    kms_key_arn                     = optional(string)
-    extra_connection_attributes     = optional(string)
-    database_name                   = optional(string)
     certificate_arn                 = optional(string)
+    database_name                   = optional(string)
+    extra_connection_attributes     = optional(string)
+    kms_key_arn                     = optional(string)
+    password                        = optional(string)
+    pause_replication_tasks         = optional(bool)
+    port                            = optional(number)
+    region                          = optional(string)
+    secrets_manager_access_role_arn = optional(string)
+    secrets_manager_arn             = optional(string)
+    server_name                     = optional(string)
+    service_access_role             = optional(string)
+    ssl_mode                        = optional(string)
+    tags                            = optional(map(string))
     tags_all                        = optional(map(string))
     username                        = optional(string)
     elasticsearch_settings = optional(object({
@@ -307,6 +310,10 @@ EOT
       server_side_encryption_kms_key_id = optional(string)
       service_access_role_arn           = optional(string)
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -324,6 +331,30 @@ EOT
     ])
     error_message = "must be between 0 and 100"
   }
-  # Note: 39 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.dms_endpoints : (
+        contains(["aurora", "aurora-postgresql", "aurora-postgresql-serverless", "aurora-serverless", "azuredb", "azure-sql-managed-instance", "babelfish", "db2", "db2-zos", "dms-transfer", "docdb", "dynamodb", "elasticsearch", "kafka", "kinesis", "mariadb", "mongodb", "mysql", "neptune", "opensearch", "oracle", "postgres", "redis", "redshift", "redshift-serverless", "sqlserver", "sybase"], v.engine_name)
+      )
+    ])
+    error_message = "must be one of: \"aurora\", \"aurora-postgresql\", \"aurora-postgresql-serverless\", \"aurora-serverless\", \"azuredb\", \"azure-sql-managed-instance\", \"babelfish\", \"db2\", \"db2-zos\", \"dms-transfer\", \"docdb\", \"dynamodb\", \"elasticsearch\", \"kafka\", \"kinesis\", \"mariadb\", \"mongodb\", \"mysql\", \"neptune\", \"opensearch\", \"oracle\", \"postgres\", \"redis\", \"redshift\", \"redshift-serverless\", \"sqlserver\", \"sybase\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.dms_endpoints : (
+        v.mongodb_settings == null || (v.mongodb_settings.auth_mechanism == null || (contains(["default", "mongodb-cr", "scram-sha-1"], v.mongodb_settings.auth_mechanism)))
+      )
+    ])
+    error_message = "must be one of: \"default\", \"mongodb-cr\", \"scram-sha-1\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.dms_endpoints : (
+        v.redshift_settings == null || (v.redshift_settings.encryption_mode == null || (contains(["SSE_KMS", "SSE_S3"], v.redshift_settings.encryption_mode)))
+      )
+    ])
+    error_message = "must be one of: \"SSE_KMS\", \"SSE_S3\""
+  }
+  # Note: 36 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
